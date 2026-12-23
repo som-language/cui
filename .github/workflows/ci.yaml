@@ -13,5 +13,4 @@ jobs:
       contents: write
     secrets: inherit
     with:
-      brew: sdl3 wgpu-native
       gpu: true
