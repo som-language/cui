@@ -1,5 +1,5 @@
-//! A user interface, immediate mode: CUI (`packages/cui`, a C library of some 200 components) laid out
-//! and handled by its own code and drawn by `packages/wgpu`, in a window `packages/sdl` opens, with
+//! A user interface, immediate mode: CUI (`cui`, a C library of some 200 components) laid out
+//! and handled by its own code and drawn by `wgpu`, in a window `sdl` opens, with
 //! the window's input. What Dear ImGui's backends do, with som in place of C++: CUI turns each
 //! frame's calls into a list of triangles, `cui_get_draw_data`, which `Ui::end` draws.
 //!
@@ -201,7 +201,7 @@ struct Shared {
 
 fn shared_of(user: *) -> &mut Shared = (user as *Shared).at_mut(0)
 
-// The callbacks of `cui_host` (packages/cui/cui_host.c): each gives an `i32`, as C has them, where CUI's
+// The callbacks of `cui_host` (cui_host.c): each gives an `i32`, as C has them, where CUI's
 // own would give nothing. A function here that gave `()` would be called as a `void` one, and
 // WebAssembly stops a call that doesn't have the signature it was made with.
 
@@ -369,7 +369,7 @@ impl Ui {
         // CUI draws, and asks the window for the pointer, the clipboard and where the input method
         // puts its candidates, through these: `cui_host` calls them from C.
         let host = CuiHost {
-            user,
+            user
             texture_create
             texture_update
             texture_destroy

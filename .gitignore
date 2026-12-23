@@ -1,0 +1,4 @@
+# What building makes: executables, C libraries, imported headers
+.build/
+# Packages used from a folder of this computer
+@package.local
