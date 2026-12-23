@@ -1,0 +1,16 @@
+name: ci
+
+# What it does is in som-language/.github, for every package at once.
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+jobs:
+  package:
+    uses: som-language/.github/.github/workflows/package.yaml@main
+    permissions:
+      contents: write
+    with:
+      brew: sdl3 wgpu-native
+      gpu: true
