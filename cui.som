@@ -71,7 +71,7 @@ fn unpack(c: u32) -> Vec4 = vec4(
     (c & 255) as f32 / 255.0
     (c >> 8 & 255) as f32 / 255.0
     (c >> 16 & 255) as f32 / 255.0
-    (c >> 24 & 255) as f32 / 255.0
+    (c >> 24) as f32 / 255.0
 )
 
 fn corner(c: Corner, u: &Screen) -> gpu::Vertex<Shaded> = gpu::Vertex {
