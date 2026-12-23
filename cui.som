@@ -67,14 +67,12 @@ struct Screen {
 }
 
 /// A colour of four bytes as four numbers from 0 to 1, red first.
-fn unpack(c: u32) -> Vec4 {
-    vec4(
-        (c & 255) as f32 / 255.0
-        (c >> 8 & 255) as f32 / 255.0
-        (c >> 16 & 255) as f32 / 255.0
-        (c >> 24 & 255) as f32 / 255.0
-    )
-}
+fn unpack(c: u32) -> Vec4 = vec4(
+    (c & 255) as f32 / 255.0
+    (c >> 8 & 255) as f32 / 255.0
+    (c >> 16 & 255) as f32 / 255.0
+    (c >> 24 & 255) as f32 / 255.0
+)
 
 fn corner(c: Corner, u: &Screen) -> gpu::Vertex<Shaded> = gpu::Vertex {
     position: vec4(c.pos.x / u.size.x * 2.0 - 1.0, 1.0 - c.pos.y / u.size.y * 2.0, 0.0, 1.0)
@@ -379,7 +377,7 @@ impl Ui {
             set_text_input_rect
         }
         cui_host_install(ctx, &host)
-        let material = wgpu::Material::new(corner, shade).depth_test(wgpu::DepthTest::Off)
+        let material = wgpu::Material::new(corner, shade).depth_test(Off)
         Ui { ctx, material, shared, zoom: 1.0 }
     }
 
@@ -389,7 +387,7 @@ impl Ui {
     pub fn image_of<T: gpu::Texel, S: gpu::Holds<T>>(&mut self, texture: gpu::Texture<T, S>) -> usize {
         let pixel: u32 = 0
         let handle = cui_image_create(.ctx, 1, 1, &pixel as *)
-        return handle if self.shared.capacity == 0
+        return handle if .shared.capacity == 0
         let textures = .shared.at_mut(0)
         let slot = textures.slots.as_slice_mut().get_mut(handle - 1) else return handle
         // Shown as it is, whatever it holds: the slot keeps which texture.
@@ -470,11 +468,11 @@ impl Ui {
     }
 
     /// Ends the frame: CUI works out what it drew, and it's drawn on the window.
-    pub fn end(&mut self, window: &mut sdl::Window, gpu: &mut wgpu::Gpu) = self.finish(window, gpu, true)
+    pub fn end(&mut self, window: &mut sdl::Window, gpu: &mut wgpu::Gpu) = .finish(window, gpu, true)
 
     /// `end`, over what's already on the window, as a heads-up display: without the theme's
     /// background under it, so only what CUI draws covers the picture.
-    pub fn end_over(&mut self, window: &mut sdl::Window, gpu: &mut wgpu::Gpu) = self.finish(window, gpu, false)
+    pub fn end_over(&mut self, window: &mut sdl::Window, gpu: &mut wgpu::Gpu) = .finish(window, gpu, false)
 
     fn finish(&mut self, window: &mut sdl::Window, gpu: &mut wgpu::Gpu, background: bool) {
         cui_end_frame(.ctx)
@@ -496,7 +494,7 @@ impl Ui {
         let width = gpu.width
         let height = gpu.height
         let size = vec2(width as f32, height as f32)
-        return if self.shared.capacity == 0
+        return if .shared.capacity == 0
         let textures = .shared.at_mut(0)
         for i in 0..dd.command_count as usize {
             let cmd = (dd.commands as *CuiDrawCmd).at(i)
@@ -528,7 +526,7 @@ impl Ui {
 
     /// Sends what CUI made or changed of its textures to the GPU.
     fn upload(&mut self, gpu: &mut wgpu::Gpu) {
-        return if self.shared.capacity == 0
+        return if .shared.capacity == 0
         let textures = .shared.at_mut(0)
         for slot in textures.slots.as_slice_mut() {
             continue if !slot.live
@@ -556,12 +554,12 @@ impl Ui {
 
 /// The pointer shape CUI numbers `n` (`CuiCursor`) as `wgpu` has it.
 fn cursor_of(n: i32) -> sdl::Cursor {
-    if n == 1 { return Hand }
+    return Hand if n == 1
     return sdl::Cursor::Text if n == 2
-    if n == 3 { return ResizeAcross }
-    if n == 4 { return ResizeDown }
-    if n == 5 { return Move }
-    if n == 6 { return NotAllowed }
+    return ResizeAcross if n == 3
+    return ResizeDown if n == 4
+    return Move if n == 5
+    return NotAllowed if n == 6
     Arrow
 }
 
@@ -570,7 +568,7 @@ impl Ui {
     /// field takes text (so an input method, and a touch screen's keyboard, only come then), and
     /// the input method's candidates beside the caret.
     fn window(&mut self, window: &mut sdl::Window) {
-        return if self.shared.capacity == 0
+        return if .shared.capacity == 0
         let shared = .shared.at_mut(0)
         window.cursor(cursor_of(shared.cursor))
         let typing = cui_wants_keyboard(.ctx)
