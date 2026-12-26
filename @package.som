@@ -13,7 +13,7 @@ Package {
     //                         `cui_prop_enum_pair_ex`
     uses: [
         package("sdl", "0.5")
-        package("wgpu", "0.6")
+        package("wgpu", "0.7")
         Dependency::Extern {
             url: "github.com/yappologistic/CUI"
             at: "0b8113f89134d5fc6771d4e97c1be76959261a81"
