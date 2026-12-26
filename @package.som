@@ -12,8 +12,8 @@ Package {
     //                         `strong_labels`, `cui_inspector_group_ex` with a `detail`, and
     //                         `cui_prop_enum_pair_ex`
     uses: [
-        package("sdl", "0.4")
-        package("wgpu", "0.4")
+        package("sdl", "0.5")
+        package("wgpu", "0.6")
         Dependency::Extern {
             url: "github.com/yappologistic/CUI"
             at: "0b8113f89134d5fc6771d4e97c1be76959261a81"
