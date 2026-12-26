@@ -366,7 +366,7 @@ impl Ui {
     /// `color` set.
     pub fn themed(window: &mut sdl::Window, mode: CuiThemeMode) -> Ui {
         window.listen()
-        let mut shared: mem::Alloc<Shared> = mem::Alloc::with_capacity(1)
+        let shared: mem::Alloc<Shared> = mem::Alloc::with_capacity(1)
         shared.slots.put(0, Shared { slots: List::empty(), cursor: 0, caret: zeroed(), pasted: "" })
         let user = shared.slots.at_mut(0) as *
         let mut desc: CuiCtxDesc = zeroed()
@@ -434,7 +434,7 @@ impl Ui {
         let byte = (c: f32) => ((c.clamp(0.0, 1.0) * 255.0 + 0.5) as u32)
         let packed = byte(red) | byte(green) << 8 | byte(blue) << 16 | byte(alpha) << 24
         // `cui_theme`'s `colors`, one of four bytes for each token, are its first field.
-        let colors = (cui_theme_get(.ctx) as *u32).many(CuiToken::Count as i32 as usize)
+        let colors = (cui_theme_get(.ctx) as *u32).many(CuiToken::Count as i32)
         colors.put(at, packed)
     }
 
@@ -535,7 +535,7 @@ impl Ui {
     }
 
     /// Sends what CUI made or changed of its textures to the GPU.
-    fn upload(&mut self, gpu: &mut wgpu::Gpu) {
+    fn upload(&self, gpu: &mut wgpu::Gpu) {
         return if .shared.capacity == 0
         let textures = .shared.slots.at_mut(0)
         for slot in textures.slots.as_slice_mut() {
@@ -577,7 +577,7 @@ impl Ui {
     /// What CUI asked of the window this frame: the pointer it wants, text input only while a
     /// field takes text (so an input method, and a touch screen's keyboard, only come then), and
     /// the input method's candidates beside the caret.
-    fn window(&mut self, window: &mut sdl::Window) {
+    fn window(&self, window: &mut sdl::Window) {
         return if .shared.capacity == 0
         let shared = .shared.slots.at_mut(0)
         window.cursor(cursor_of(shared.cursor))
