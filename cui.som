@@ -197,7 +197,7 @@ struct Shared {
     pasted: string
 }
 
-fn shared_of(user: *) -> &mut Shared = (user as *Shared).at_mut(0)
+fn shared_of(user: *) -> &mut Shared = (user as *Shared).at_mut()
 
 // The callbacks of `cui_host` (cui_host.c): each gives an `i32`, as C has them, where CUI's
 // own would give nothing. A function here that gave `()` would be called as a `void` one, and
@@ -231,15 +231,17 @@ fn texture_create(user: *, width: i32, height: i32, format: i32, pixels: *) -> u
     let textures = shared_of(user)
     let r8 = format == CuiTextureFormat::R8 as i32
     let count = (width * height) as usize
+    let bytes = (pixels as *u8).many(count)
+    let words = (pixels as *u32).many(count)
     let mut copy: List<u32> = List::with_capacity(count)
     for i in 0..count {
         if pixels == null() {
             copy.push(0)
         } else if r8 {
-            let v = (pixels as *u8).take(i) as u32
+            let v = bytes.take(i) as u32
             copy.push(v | v << 8 | v << 16 | v << 24)
         } else {
-            copy.push((pixels as *u32).take(i))
+            copy.push(words.take(i))
         }
     }
     textures.slots.push(
@@ -254,16 +256,22 @@ fn texture_update(user: *, handle: usize, x: i32, y: i32, width: i32, height: i3
     let textures = shared_of(user)
     return 0 if handle == 0 || handle > textures.slots.len
     let slot = textures.slots.as_slice_mut().get_mut(handle - 1) else return 0
+    let bytes = (pixels as *u8).many((stride * height) as usize)
+    let words = (pixels as *u32).many(bytes.capacity / 4)
     for row in 0..height {
         for col in 0..width {
             let to = ((y + row) * slot.width + x + col) as usize
             continue if to >= slot.pixels.len
             let from = (row * stride) as usize
             let v = if slot.r8 {
-                let v = (pixels as *u8).take(from + col as usize) as u32
+                let at = from + col as usize
+                if at >= bytes.capacity @impossible
+                let v = bytes.take(at) as u32
                 v | v << 8 | v << 16 | v << 24
             } else {
-                (pixels as *u32).take(from / 4 + col as usize)
+                let at = from / 4 + col as usize
+                if at >= words.capacity @impossible
+                words.take(at)
             }
             slot.pixels.as_slice_mut().set(to, v)
         }
@@ -359,8 +367,8 @@ impl Ui {
     pub fn themed(window: &mut sdl::Window, mode: CuiThemeMode) -> Ui {
         window.listen()
         let mut shared: mem::Alloc<Shared> = mem::Alloc::with_capacity(1)
-        shared.put_at(0, Shared { slots: List::empty(), cursor: 0, caret: zeroed(), pasted: "" })
-        let user = shared.at_mut(0) as *
+        shared.slots.put(0, Shared { slots: List::empty(), cursor: 0, caret: zeroed(), pasted: "" })
+        let user = shared.slots.at_mut(0) as *
         let mut desc: CuiCtxDesc = zeroed()
         desc.theme = mode
         let ctx = cui_create(&desc)
@@ -388,7 +396,7 @@ impl Ui {
         let pixel: u32 = 0
         let handle = cui_image_create(.ctx, 1, 1, &pixel as *)
         return handle if .shared.capacity == 0
-        let textures = .shared.at_mut(0)
+        let textures = .shared.slots.at_mut(0)
         let slot = textures.slots.as_slice_mut().get_mut(handle - 1) else return handle
         // Shown as it is, whatever it holds: the slot keeps which texture.
         slot.texture = gpu::Texture { id: texture.id, width: texture.width, height: texture.height }
@@ -426,7 +434,8 @@ impl Ui {
         let byte = (c: f32) => ((c.clamp(0.0, 1.0) * 255.0 + 0.5) as u32)
         let packed = byte(red) | byte(green) << 8 | byte(blue) << 16 | byte(alpha) << 24
         // `cui_theme`'s `colors`, one of four bytes for each token, are its first field.
-        (cui_theme_get(.ctx) as *u32).put(at, packed)
+        let colors = (cui_theme_get(.ctx) as *u32).many(CuiToken::Count as i32 as usize)
+        colors.put(at, packed)
     }
 
     /// Starts a frame: tells CUI the window's size and what the window got, since the last.
@@ -478,7 +487,7 @@ impl Ui {
         cui_end_frame(.ctx)
         .window(window)
         return if !gpu.shown
-        let dd = (cui_get_draw_data(.ctx) as *CuiDrawData).at(0)
+        let dd = (cui_get_draw_data(.ctx) as *CuiDrawData).at()
         .upload(gpu)
 
         // The theme's background, under it all.
@@ -495,9 +504,10 @@ impl Ui {
         let height = gpu.height
         let size = vec2(width as f32, height as f32)
         return if .shared.capacity == 0
-        let textures = .shared.at_mut(0)
-        for i in 0..dd.command_count as usize {
-            let cmd = (dd.commands as *CuiDrawCmd).at(i)
+        let textures = .shared.slots.at_mut(0)
+        let commands = (dd.commands as *CuiDrawCmd).many(dd.command_count as usize)
+        for i in 0..commands.capacity {
+            let cmd = commands.at(i)
             let handle = if cmd.texture == 0 { dd.font_atlas } else { cmd.texture }
             continue if handle == 0 || handle > textures.slots.len
             let slot = textures.slots.as_slice().get_ref(handle - 1) else continue
@@ -527,7 +537,7 @@ impl Ui {
     /// Sends what CUI made or changed of its textures to the GPU.
     fn upload(&mut self, gpu: &mut wgpu::Gpu) {
         return if .shared.capacity == 0
-        let textures = .shared.at_mut(0)
+        let textures = .shared.slots.at_mut(0)
         for slot in textures.slots.as_slice_mut() {
             continue if !slot.live
             if !slot.made {
@@ -536,14 +546,14 @@ impl Ui {
                 slot.x1 = slot.x0
             } else if slot.x1 > slot.x0 && slot.y1 > slot.y0 {
                 let first = (slot.y0 * slot.width + slot.x0) as usize
-                let from = (slot.pixels.as_slice() as *u32).at(first) as *
+                let from = slot.pixels.as_slice().get_ref(first) else continue
                 gpu.update_texture(
                     slot.texture
                     slot.x0
                     slot.y0
                     slot.x1 - slot.x0
                     slot.y1 - slot.y0
-                    from
+                    from as *
                     slot.width * 4
                 )
                 slot.x1 = slot.x0
@@ -569,7 +579,7 @@ impl Ui {
     /// the input method's candidates beside the caret.
     fn window(&mut self, window: &mut sdl::Window) {
         return if .shared.capacity == 0
-        let shared = .shared.at_mut(0)
+        let shared = .shared.slots.at_mut(0)
         window.cursor(cursor_of(shared.cursor))
         let typing = cui_wants_keyboard(.ctx)
         window.text_input(typing)
