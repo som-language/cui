@@ -359,12 +359,12 @@ pub struct Ui {
 impl Ui {
     /// CUI in `window`, which then gives its input to CUI, not to the program: Escape no
     /// longer closes it.
-    pub fn new(window: &mut sdl::Window) -> Ui = Ui::themed(window, CuiThemeMode::Light)
+    pub fn new(window: &mut sdl::Window) -> Self = Self::themed(window, CuiThemeMode::Light)
 
     /// `new`, in the light or dark theme (`CuiThemeMode::Light`, `Dark`) from the first frame.
     /// Changing it later, `cui_set_theme`, fades between them, and takes over the colours
     /// `color` set.
-    pub fn themed(window: &mut sdl::Window, mode: CuiThemeMode) -> Ui {
+    pub fn themed(window: &mut sdl::Window, mode: CuiThemeMode) -> Self {
         window.listen()
         let shared: mem::Alloc<Shared> = mem::Alloc::with_capacity(1)
         shared.slots.put(0, Shared { slots: List::empty(), cursor: 0, caret: zeroed(), pasted: "" })
@@ -386,13 +386,13 @@ impl Ui {
         }
         cui_host_install(ctx, &host)
         let material = wgpu::Material::new(corner, shade).depth_test(Off)
-        Ui { ctx, material, shared, zoom: 1.0 }
+        Self { ctx, material, shared, zoom: 1.0 }
     }
 
     /// A picture for `cui_image_ex` to show that is `texture`, on the GPU already (one drawn to, say):
     /// drawn as it is, and never sent or changed by CUI, which has no pixels of it. The handle `cui_image_ex`
     /// takes, and `cui_image_destroy` lets go of.
-    pub fn image_of<T: gpu::Texel, S: gpu::Holds<T>>(&mut self, texture: gpu::Texture<T, S>) -> usize {
+    pub fn image_of<T is gpu::Texel, S is gpu::Holds<T>>(&mut self, texture: gpu::Texture<T, S>) -> usize {
         let pixel: u32 = 0
         let handle = cui_image_create(.ctx, 1, 1, &pixel as *)
         return handle if .shared.capacity == 0
