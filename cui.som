@@ -235,7 +235,7 @@ fn texture_create(user: *, width: i32, height: i32, format: i32, pixels: *) -> u
     let words = (pixels as *u32).many(count)
     let mut copy: List<u32> = List::with_capacity(count)
     for i in 0..count {
-        if pixels == null() {
+        if pixels == mem::null() {
             copy.push(0)
         } else if r8 {
             let v = bytes.take(i) as u32
@@ -245,7 +245,19 @@ fn texture_create(user: *, width: i32, height: i32, format: i32, pixels: *) -> u
         }
     }
     textures.slots.push(
-        Slot { width, height, pixels: copy, texture: zeroed(), made: false, live: true, r8, x0: 0, y0: 0, x1: 0, y1: 0 }
+        Slot {
+            width
+            height
+            pixels: copy
+            texture: mem::zeroed()
+            made: false
+            live: true
+            r8
+            x0: 0
+            y0: 0
+            x1: 0
+            y1: 0
+        }
     )
     textures.slots.len
 }
@@ -367,11 +379,11 @@ impl Ui {
     pub fn themed(window: &mut sdl::Window, mode: CuiThemeMode) -> Self {
         window.listen()
         let shared: mem::Alloc<Shared> = mem::Alloc::with_capacity(1)
-        shared.slots.put(0, Shared { slots: List::empty(), cursor: 0, caret: zeroed(), pasted: "" })
+        shared.slots.put(0, Shared { slots: List::empty(), cursor: 0, caret: mem::zeroed(), pasted: "" })
         let user = shared.slots.at_mut(0) as *
-        let mut desc: CuiCtxDesc = zeroed()
+        let mut desc: CuiCtxDesc = mem::zeroed()
         desc.theme = mode
-        let ctx = cui_create(&desc)
+        let ctx = cui::cui_create(&desc)
         // CUI draws, and asks the window for the pointer, the clipboard and where the input method
         // puts its candidates, through these: `cui_host` calls them from C.
         let host = CuiHost {
@@ -384,7 +396,7 @@ impl Ui {
             set_cursor
             set_text_input_rect
         }
-        cui_host_install(ctx, &host)
+        cui::cui_host_install(ctx, &host)
         let material = wgpu::Material::new(corner, shade).depth_test(Off)
         Self { ctx, material, shared, zoom: 1.0 }
     }
@@ -394,7 +406,7 @@ impl Ui {
     /// takes, and `cui_image_destroy` lets go of.
     pub fn image_of<T is gpu::Texel, S is gpu::Holds<T>>(&mut self, texture: gpu::Texture<T, S>) -> usize {
         let pixel: u32 = 0
-        let handle = cui_image_create(.ctx, 1, 1, &pixel as *)
+        let handle = cui::cui_image_create(.ctx, 1, 1, &pixel as *)
         return handle if .shared.capacity == 0
         let textures = .shared.slots.at_mut(0)
         let slot = textures.slots.as_slice_mut().get_mut(handle - 1) else return handle
@@ -419,9 +431,9 @@ impl Ui {
     /// it could be read; CUI keeps its own where not. A glyph the font lacks falls back to
     /// CUI's.
     pub fn font(&mut self, role: i32, path: cstr) -> bool {
-        let font = cui_font_load_file(.ctx, path)
+        let font = cui::cui_font_load_file(.ctx, path)
         return false if font < 0
-        cui_font_set_role(.ctx, role, font)
+        cui::cui_font_set_role(.ctx, role, font)
         true
     }
 
@@ -434,7 +446,7 @@ impl Ui {
         let byte = (c: f32) => ((c.clamp(0.0, 1.0) * 255.0 + 0.5) as u32)
         let packed = byte(red) | byte(green) << 8 | byte(blue) << 16 | byte(alpha) << 24
         // `cui_theme`'s `colors`, one of four bytes for each token, are its first field.
-        let colors = (cui_theme_get(.ctx) as *u32).many(CuiToken::Count as i32)
+        let colors = (cui::cui_theme_get(.ctx) as *u32).many(CuiToken::Count as i32)
         colors.put(at, packed)
     }
 
@@ -444,35 +456,35 @@ impl Ui {
         // pixels.
         let scale = window.scale() * .zoom
         let pixels = window.pixels()
-        cui_set_viewport(.ctx, pixels.x as f32 / scale, pixels.y as f32 / scale, scale)
+        cui::cui_set_viewport(.ctx, pixels.x as f32 / scale, pixels.y as f32 / scale, scale)
         for e in window.events.as_slice() {
             .feed(e)
         }
-        cui_begin_frame(.ctx, window.frame_time())
+        cui::cui_begin_frame(.ctx, window.frame_time())
     }
 
     fn feed(&self, e: &sdl::Event) {
         if e.kind == MouseMove {
-            cui_input_mouse_move(.ctx, e.x / .zoom, e.y / .zoom)
+            cui::cui_input_mouse_move(.ctx, e.x / .zoom, e.y / .zoom)
         } else if e.kind == MouseButton {
             // SDL numbers them left, middle, right.
             let button = if e.code == 3 { CuiMouseButton::Right } else if e.code == 2 { CuiMouseButton::Middle } else {
                 CuiMouseButton::Left
             }
-            cui_input_mouse_move(.ctx, e.x / .zoom, e.y / .zoom)
-            cui_input_mouse_button(.ctx, button, e.down)
+            cui::cui_input_mouse_move(.ctx, e.x / .zoom, e.y / .zoom)
+            cui::cui_input_mouse_button(.ctx, button, e.down)
         } else if e.kind == Wheel {
-            cui_input_scroll(.ctx, e.x, e.y)
+            cui::cui_input_scroll(.ctx, e.x, e.y)
         } else if e.kind == Key {
-            cui_input_key(.ctx, key_of(e.code), e.down, mods_of(e.mods))
+            cui::cui_input_key(.ctx, key_of(e.code), e.down, mods_of(e.mods))
         } else if e.kind == sdl::EventKind::Text {
-            cui_input_text(.ctx, e.text.c_str)
+            cui::cui_input_text(.ctx, e.text.c_str)
         } else if e.kind == MouseLeave {
-            cui_input_mouse_leave(.ctx)
+            cui::cui_input_mouse_leave(.ctx)
         } else if e.kind == FocusGained {
-            cui_input_focus(.ctx, true)
+            cui::cui_input_focus(.ctx, true)
         } else if e.kind == FocusLost {
-            cui_input_focus(.ctx, false)
+            cui::cui_input_focus(.ctx, false)
         }
     }
 
@@ -484,10 +496,10 @@ impl Ui {
     pub fn end_over(&mut self, window: &mut sdl::Window, gpu: &mut wgpu::Gpu) = .finish(window, gpu, false)
 
     fn finish(&mut self, window: &mut sdl::Window, gpu: &mut wgpu::Gpu, background: bool) {
-        cui_end_frame(.ctx)
+        cui::cui_end_frame(.ctx)
         .window(window)
         return if !gpu.shown
-        let dd = (cui_get_draw_data(.ctx) as *CuiDrawData).at()
+        let dd = (cui::cui_get_draw_data(.ctx) as *CuiDrawData).at()
         .upload(gpu)
 
         // The theme's background, under it all.
@@ -581,7 +593,7 @@ impl Ui {
         return if .shared.capacity == 0
         let shared = .shared.slots.at_mut(0)
         window.cursor(cursor_of(shared.cursor))
-        let typing = cui_wants_keyboard(.ctx)
+        let typing = cui::cui_wants_keyboard(.ctx)
         window.text_input(typing)
         if typing {
             let z = .zoom
